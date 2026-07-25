@@ -1,0 +1,334 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+  moduleFormat    = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model annees_scolaires {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  etablissement_id String         @unique(map: "ux_annees_scolaires_courante", where: raw("est_courante")) @db.Uuid
+  libelle          String
+  date_debut       DateTime       @db.Date
+  date_fin         DateTime       @db.Date
+  est_courante     Boolean        @default(false)
+  date_creation    DateTime       @default(now()) @db.Timestamptz(6)
+  etablissements   etablissements @relation(fields: [etablissement_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  classes          classes[]
+
+  @@unique([etablissement_id, libelle])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model autorisations_sortie {
+  id                                                          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eleve_id                                                    String        @db.Uuid
+  date                                                        DateTime      @db.Date
+  heure                                                       DateTime      @db.Time(6)
+  motif                                                       String
+  personne_recuperation                                       String
+  demande_par                                                 String        @db.Uuid
+  statut                                                      statut_sortie @default(en_attente)
+  traite_par                                                  String?       @db.Uuid
+  date_traitement                                             DateTime?     @db.Timestamptz(6)
+  date_creation                                               DateTime      @default(now()) @db.Timestamptz(6)
+  utilisateurs_autorisations_sortie_demande_parToutilisateurs utilisateurs  @relation("autorisations_sortie_demande_parToutilisateurs", fields: [demande_par], references: [id], onUpdate: NoAction)
+  eleves                                                      eleves        @relation(fields: [eleve_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs_autorisations_sortie_traite_parToutilisateurs  utilisateurs? @relation("autorisations_sortie_traite_parToutilisateurs", fields: [traite_par], references: [id], onUpdate: NoAction)
+
+  @@index([eleve_id], map: "ix_autorisations_sortie_eleve")
+  @@index([statut], map: "ix_autorisations_sortie_statut")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model classes {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annee_scolaire_id String           @db.Uuid
+  niveau_id         String           @db.Uuid
+  nom               String
+  salle             String?
+  enseignant_id     String?          @db.Uuid
+  date_creation     DateTime         @default(now()) @db.Timestamptz(6)
+  date_modification DateTime         @default(now()) @db.Timestamptz(6)
+  annees_scolaires  annees_scolaires @relation(fields: [annee_scolaire_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs      utilisateurs?    @relation(fields: [enseignant_id], references: [id], onUpdate: NoAction)
+  niveaux           niveaux          @relation(fields: [niveau_id], references: [id], onUpdate: NoAction)
+  creneaux          creneaux[]
+  eleves            eleves[]
+  presences         presences[]
+
+  @@unique([annee_scolaire_id, nom])
+  @@index([enseignant_id], map: "ix_classes_enseignant")
+  @@index([niveau_id], map: "ix_classes_niveau")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model codes_invitation {
+  id                                                      String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code                                                    String        @unique
+  eleve_id                                                String        @db.Uuid
+  cree_par                                                String?       @db.Uuid
+  utilise_par                                             String?       @db.Uuid
+  date_utilisation                                        DateTime?     @db.Timestamptz(6)
+  date_expiration                                         DateTime?     @db.Timestamptz(6)
+  date_creation                                           DateTime      @default(now()) @db.Timestamptz(6)
+  utilisateurs_codes_invitation_cree_parToutilisateurs    utilisateurs? @relation("codes_invitation_cree_parToutilisateurs", fields: [cree_par], references: [id], onUpdate: NoAction)
+  eleves                                                  eleves        @relation(fields: [eleve_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs_codes_invitation_utilise_parToutilisateurs utilisateurs? @relation("codes_invitation_utilise_parToutilisateurs", fields: [utilise_par], references: [id], onUpdate: NoAction)
+
+  @@index([eleve_id], map: "ix_codes_invitation_eleve")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model creneaux {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classe_id     String       @db.Uuid
+  enseignant_id String       @db.Uuid
+  matiere       String
+  libelle       String
+  jour_semaine  Int          @db.SmallInt
+  heure_debut   DateTime     @db.Time(6)
+  heure_fin     DateTime     @db.Time(6)
+  date_creation DateTime     @default(now()) @db.Timestamptz(6)
+  classes       classes      @relation(fields: [classe_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs  utilisateurs @relation(fields: [enseignant_id], references: [id], onUpdate: NoAction)
+  presences     presences[]
+
+  @@index([classe_id], map: "ix_creneaux_classe")
+  @@index([enseignant_id], map: "ix_creneaux_enseignant")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model eleves {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classe_id            String                 @db.Uuid
+  prenom               String
+  nom                  String
+  date_naissance       DateTime               @db.Date
+  photo_url            String?
+  couleur_avatar_index Int                    @default(0)
+  date_creation        DateTime               @default(now()) @db.Timestamptz(6)
+  date_modification    DateTime               @default(now()) @db.Timestamptz(6)
+  autorisations_sortie autorisations_sortie[]
+  codes_invitation     codes_invitation[]
+  classes              classes                @relation(fields: [classe_id], references: [id], onUpdate: NoAction)
+  justificatifs        justificatifs[]
+  notifications        notifications[]
+  parents_eleves       parents_eleves[]
+  presences            presences[]
+
+  @@index([classe_id], map: "ix_eleves_classe")
+  @@index([nom, prenom], map: "ix_eleves_nom")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model etablissements {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nom               String
+  adresse           String?
+  logo_url          String?
+  date_creation     DateTime          @default(now()) @db.Timestamptz(6)
+  date_modification DateTime          @default(now()) @db.Timestamptz(6)
+  annees_scolaires  annees_scolaires?
+  niveaux           niveaux[]
+  utilisateurs      utilisateurs[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model justificatifs {
+  id                                                  String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eleve_id                                            String              @db.Uuid
+  presence_id                                         String?             @db.Uuid
+  type                                                type_justificatif
+  date                                                DateTime            @db.Date
+  motif                                               String
+  piece_jointe_url                                    String?
+  piece_jointe_nom                                    String?
+  soumis_par                                          String              @db.Uuid
+  statut                                              statut_justificatif @default(en_attente)
+  traite_par                                          String?             @db.Uuid
+  date_traitement                                     DateTime?           @db.Timestamptz(6)
+  date_creation                                       DateTime            @default(now()) @db.Timestamptz(6)
+  eleves                                              eleves              @relation(fields: [eleve_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  presences                                           presences?          @relation(fields: [presence_id], references: [id], onUpdate: NoAction)
+  utilisateurs_justificatifs_soumis_parToutilisateurs utilisateurs        @relation("justificatifs_soumis_parToutilisateurs", fields: [soumis_par], references: [id], onUpdate: NoAction)
+  utilisateurs_justificatifs_traite_parToutilisateurs utilisateurs?       @relation("justificatifs_traite_parToutilisateurs", fields: [traite_par], references: [id], onUpdate: NoAction)
+
+  @@index([eleve_id], map: "ix_justificatifs_eleve")
+  @@index([statut], map: "ix_justificatifs_statut")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model niveaux {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  etablissement_id String         @db.Uuid
+  nom              String
+  ordre_affichage  Int            @default(0) @db.SmallInt
+  classes          classes[]
+  etablissements   etablissements @relation(fields: [etablissement_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([etablissement_id, nom])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model notifications {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  destinataire_id String            @db.Uuid
+  eleve_id        String?           @db.Uuid
+  type            type_notification
+  message         String
+  lu              Boolean           @default(false)
+  date_creation   DateTime          @default(now()) @db.Timestamptz(6)
+  utilisateurs    utilisateurs      @relation(fields: [destinataire_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  eleves          eleves?           @relation(fields: [eleve_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([destinataire_id], map: "ix_notifications_destinataire")
+  @@index([destinataire_id], map: "ix_notifications_non_lues", where: raw("(NOT lu)"))
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model parents_eleves {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  parent_id     String       @db.Uuid
+  eleve_id      String       @db.Uuid
+  type_garde    type_garde   @default(unique)
+  date_creation DateTime     @default(now()) @db.Timestamptz(6)
+  eleves        eleves       @relation(fields: [eleve_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs  utilisateurs @relation(fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([parent_id, eleve_id])
+  @@index([eleve_id], map: "ix_parents_eleves_eleve")
+  @@index([parent_id], map: "ix_parents_eleves_parent")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model preferences_notification {
+  id                String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  utilisateur_id    String                 @unique @db.Uuid
+  email_active      Boolean                @default(true)
+  push_active       Boolean                @default(true)
+  sms_active        Boolean                @default(false)
+  frequence         frequence_notification @default(temps_reel)
+  date_modification DateTime               @default(now()) @db.Timestamptz(6)
+  utilisateurs      utilisateurs           @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model presences {
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eleve_id          String               @db.Uuid
+  classe_id         String               @db.Uuid
+  creneau_id        String?              @db.Uuid
+  date              DateTime             @db.Date
+  statut            statut_presence
+  motif             String?
+  saisi_par         String               @db.Uuid
+  etat_synchro      etat_synchronisation @default(synchronise)
+  horodatage_saisie DateTime             @default(now()) @db.Timestamptz(6)
+  date_creation     DateTime             @default(now()) @db.Timestamptz(6)
+  date_modification DateTime             @default(now()) @db.Timestamptz(6)
+  justificatifs     justificatifs[]
+  classes           classes              @relation(fields: [classe_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creneaux          creneaux?            @relation(fields: [creneau_id], references: [id], onUpdate: NoAction)
+  eleves            eleves               @relation(fields: [eleve_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  utilisateurs      utilisateurs         @relation(fields: [saisi_par], references: [id], onUpdate: NoAction)
+
+  @@unique([eleve_id, classe_id, date])
+  @@index([classe_id, date], map: "ix_presences_classe_date")
+  @@index([date], map: "ix_presences_date")
+  @@index([eleve_id], map: "ix_presences_eleve")
+  @@index([etat_synchro], map: "ix_presences_en_attente_synchro", where: raw("(etat_synchro = 'en_attente'::etat_synchronisation)"))
+  @@index([statut], map: "ix_presences_statut")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model utilisateurs {
+  id                                                                  String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  etablissement_id                                                    String                    @db.Uuid
+  role                                                                role_utilisateur
+  nom_complet                                                         String
+  email                                                               String                    @unique @db.Citext
+  telephone                                                           String?
+  mot_de_passe_hash                                                   String
+  fonction                                                            String?
+  actif                                                               Boolean                   @default(true)
+  deux_facteurs_active                                                Boolean                   @default(false)
+  deux_facteurs_secret                                                String?
+  date_creation                                                       DateTime                  @default(now()) @db.Timestamptz(6)
+  date_modification                                                   DateTime                  @default(now()) @db.Timestamptz(6)
+  autorisations_sortie_autorisations_sortie_demande_parToutilisateurs autorisations_sortie[]    @relation("autorisations_sortie_demande_parToutilisateurs")
+  autorisations_sortie_autorisations_sortie_traite_parToutilisateurs  autorisations_sortie[]    @relation("autorisations_sortie_traite_parToutilisateurs")
+  classes                                                             classes[]
+  codes_invitation_codes_invitation_cree_parToutilisateurs            codes_invitation[]        @relation("codes_invitation_cree_parToutilisateurs")
+  codes_invitation_codes_invitation_utilise_parToutilisateurs         codes_invitation[]        @relation("codes_invitation_utilise_parToutilisateurs")
+  creneaux                                                            creneaux[]
+  justificatifs_justificatifs_soumis_parToutilisateurs                justificatifs[]           @relation("justificatifs_soumis_parToutilisateurs")
+  justificatifs_justificatifs_traite_parToutilisateurs                justificatifs[]           @relation("justificatifs_traite_parToutilisateurs")
+  notifications                                                       notifications[]
+  parents_eleves                                                      parents_eleves[]
+  preferences_notification                                            preferences_notification?
+  presences                                                           presences[]
+  etablissements                                                      etablissements            @relation(fields: [etablissement_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([etablissement_id], map: "ix_utilisateurs_etablissement")
+  @@index([role], map: "ix_utilisateurs_role")
+}
+
+enum etat_synchronisation {
+  synchronise
+  en_attente
+}
+
+enum frequence_notification {
+  temps_reel
+  resume_quotidien
+}
+
+enum role_utilisateur {
+  admin
+  vie_scolaire
+  enseignant
+  parent
+}
+
+enum statut_justificatif {
+  en_attente
+  valide
+  rejete
+}
+
+enum statut_presence {
+  present
+  absent
+  retard
+  sortie
+}
+
+enum statut_sortie {
+  en_attente
+  valide
+  refuse
+}
+
+enum type_garde {
+  unique
+  partagee
+}
+
+enum type_justificatif {
+  absence
+  retard
+}
+
+enum type_notification {
+  absence
+  retard
+  sortie
+  info
+}

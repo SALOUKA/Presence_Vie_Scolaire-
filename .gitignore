@@ -1,0 +1,30 @@
+# Dépendances
+**/node_modules
+
+# Builds
+**/dist
+**/.angular/cache
+backend/generated
+
+# Secrets
+**/.env
+!**/.env.example
+
+# Fichiers uploadés par l'application (contenu runtime, pas du code source)
+backend/uploads/**
+!backend/uploads/**/
+!backend/uploads/**/.gitkeep
+
+# Tests / outils
+e2e/test-results
+e2e/playwright-report
+coverage
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json

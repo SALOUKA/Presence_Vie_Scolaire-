@@ -1,0 +1,332 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ÉNUMÉRATIONS
+// ==========================================
+enum RoleUtilisateur {
+  admin
+  vie_scolaire
+  enseignant
+  parent
+}
+
+enum StatutPresence {
+  present
+  absent
+  retard
+  sortie
+}
+
+enum EtatSynchronisation {
+  synchronise
+  en_attente
+}
+
+enum StatutJustificatif {
+  en_attente
+  valide
+  rejete
+}
+
+enum TypeJustificatif {
+  absence
+  retard
+}
+
+enum StatutSortie {
+  en_attente
+  valide
+  refuse
+}
+
+enum TypeGarde {
+  unique
+  partagee
+}
+
+enum TypeNotification {
+  absence
+  retard
+  sortie
+  info
+}
+
+enum FrequenceNotification {
+  temps_reel
+  resume_quotidien
+}
+
+// ==========================================
+// MODÈLES DE DONNÉES
+// ==========================================
+
+model Etablissement {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nom               String
+  adresse           String?
+  logo_url          String?
+  date_creation     DateTime @default(now())
+  date_modification DateTime @default(now()) @updatedAt
+
+  annees_scolaires AnneeScolaire[]
+  niveaux          Niveau[]
+  utilisateurs     Utilisateur[]
+
+  @@map("etablissements")
+}
+
+model AnneeScolaire {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  etablissement_id String   @db.Uuid
+  libelle          String
+  date_debut       DateTime @db.Date
+  date_fin         DateTime @db.Date
+  est_courante     Boolean  @default(false)
+  date_creation    DateTime @default(now())
+
+  etablissement Etablissement @relation(fields: [etablissement_id], references: [id], onDelete: Cascade)
+  classes       Classe[]
+
+  @@unique([etablissement_id, libelle])
+  @@map("annees_scolaires")
+}
+
+model Niveau {
+  id               String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  etablissement_id String @db.Uuid
+  nom              String
+  ordre_affichage  Int    @default(0) @db.SmallInt
+
+  etablissement Etablissement @relation(fields: [etablissement_id], references: [id], onDelete: Cascade)
+  classes       Classe[]
+
+  @@unique([etablissement_id, nom])
+  @@map("niveaux")
+}
+
+model Classe {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  annee_scolaire_id String   @db.Uuid
+  niveau_id         String   @db.Uuid
+  nom               String
+  salle             String?
+  enseignant_id     String?  @db.Uuid
+  date_creation     DateTime @default(now())
+  date_modification DateTime @default(now()) @updatedAt
+
+  annee_scolaire       AnneeScolaire @relation(fields: [annee_scolaire_id], references: [id], onDelete: Cascade)
+  niveau               Niveau        @relation(fields: [niveau_id], references: [id])
+  enseignant_principal Utilisateur?  @relation("EnseignantPrincipal", fields: [enseignant_id], references: [id])
+  eleves               Eleve[]
+  creneaux             Creneau[]
+  presences            Presence[]
+
+  @@unique([annee_scolaire_id, nom])
+  @@map("classes")
+}
+
+model Utilisateur {
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  etablissement_id     String          @db.Uuid
+  role                 RoleUtilisateur
+  nom_complet          String
+  email                String          @unique @db.Citext
+  telephone            String?
+  mot_de_passe_hash    String
+  fonction             String?
+  actif                Boolean         @default(true)
+  deux_facteurs_active Boolean         @default(false)
+  deux_facteurs_secret String?
+  date_creation        DateTime        @default(now())
+  date_modification    DateTime        @default(now()) @updatedAt
+
+  etablissement            Etablissement            @relation(fields: [etablissement_id], references: [id], onDelete: Cascade)
+  classes_principales      Classe[]                 @relation("EnseignantPrincipal")
+  creneaux_enseignes       Creneau[]
+  presences_saisies        Presence[]               @relation("SaisiPar")
+  parents_eleves           ParentEleve[]
+  codes_crees              CodeInvitation[]         @relation("CreePar")
+  codes_utilises           CodeInvitation[]         @relation("UtilisePar")
+  justificatifs_soumis     Justificatif[]           @relation("JustificatifSoumisPar")
+  justificatifs_traites    Justificatif[]           @relation("JustificatifTraitePar")
+  sorties_demandees        AutorisationSortie[]     @relation("SortieDemandeePar")
+  sorties_traitees         AutorisationSortie[]     @relation("SortieTraiteePar")
+  notifications_recues     Notification[]
+  preferences_notification PreferencesNotification?
+
+  @@map("utilisateurs")
+}
+
+model CodeInvitation {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String    @unique
+  eleve_id         String    @db.Uuid
+  cree_par         String?   @db.Uuid
+  utilise_par      String?   @db.Uuid
+  date_utilisation DateTime?
+  date_expiration  DateTime?
+  date_creation    DateTime  @default(now())
+
+  eleve       Eleve        @relation(fields: [eleve_id], references: [id], onDelete: Cascade)
+  createur    Utilisateur? @relation("CreePar", fields: [cree_par], references: [id])
+  utilisateur Utilisateur? @relation("UtilisePar", fields: [utilise_par], references: [id])
+
+  @@map("codes_invitation")
+}
+
+model ParentEleve {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  parent_id     String    @db.Uuid
+  eleve_id      String    @db.Uuid
+  type_garde    TypeGarde @default(unique)
+  date_creation DateTime  @default(now())
+
+  parent Utilisateur @relation(fields: [parent_id], references: [id], onDelete: Cascade)
+  eleve  Eleve       @relation(fields: [eleve_id], references: [id], onDelete: Cascade)
+
+  @@unique([parent_id, eleve_id])
+  @@map("parents_eleves")
+}
+
+model Eleve {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classe_id            String   @db.Uuid
+  prenom               String
+  nom                  String
+  date_naissance       DateTime @db.Date
+  photo_url            String?
+  couleur_avatar_index Int      @default(0)
+  date_creation        DateTime @default(now())
+  date_modification    DateTime @default(now()) @updatedAt
+
+  classe               Classe               @relation(fields: [classe_id], references: [id])
+  presences            Presence[]
+  parents              ParentEleve[]
+  codes_invitation     CodeInvitation[]
+  justificatifs        Justificatif[]
+  autorisations_sortie AutorisationSortie[]
+  notifications        Notification[]
+
+  @@map("eleves")
+}
+
+model Creneau {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  classe_id     String   @db.Uuid
+  enseignant_id String   @db.Uuid
+  matiere       String
+  libelle       String
+  jour_semaine  Int      @db.SmallInt
+  heure_debut   DateTime @db.Time
+  heure_fin     DateTime @db.Time
+  date_creation DateTime @default(now())
+
+  classe     Classe      @relation(fields: [classe_id], references: [id], onDelete: Cascade)
+  enseignant Utilisateur @relation(fields: [enseignant_id], references: [id])
+  presences  Presence[]
+
+  @@map("creneaux")
+}
+
+model Presence {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eleve_id          String              @db.Uuid
+  classe_id         String              @db.Uuid
+  creneau_id        String?             @db.Uuid
+  date              DateTime            @db.Date
+  statut            StatutPresence
+  motif             String?
+  saisi_par         String              @db.Uuid
+  etat_synchro      EtatSynchronisation @default(synchronise)
+  horodatage_saisie DateTime            @default(now())
+  date_creation     DateTime            @default(now())
+  date_modification DateTime            @default(now()) @updatedAt
+
+  eleve         Eleve          @relation(fields: [eleve_id], references: [id], onDelete: Cascade)
+  classe        Classe         @relation(fields: [classe_id], references: [id], onDelete: Cascade)
+  creneau       Creneau?       @relation(fields: [creneau_id], references: [id])
+  utilisateur   Utilisateur    @relation("SaisiPar", fields: [saisi_par], references: [id])
+  justificatifs Justificatif[]
+
+  @@unique([eleve_id, classe_id, date])
+  @@map("presences")
+}
+
+model Justificatif {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eleve_id         String             @db.Uuid
+  presence_id      String?            @db.Uuid
+  type             TypeJustificatif
+  date             DateTime           @db.Date
+  motif            String
+  piece_jointe_url String?
+  piece_jointe_nom String?
+  soumis_par       String             @db.Uuid
+  statut           StatutJustificatif @default(en_attente)
+  traite_par       String?            @db.Uuid
+  date_traitement  DateTime?
+  date_creation    DateTime           @default(now())
+
+  eleve       Eleve        @relation(fields: [eleve_id], references: [id], onDelete: Cascade)
+  presence    Presence?    @relation(fields: [presence_id], references: [id])
+  soumetteur  Utilisateur  @relation("JustificatifSoumisPar", fields: [soumis_par], references: [id])
+  validateur  Utilisateur? @relation("JustificatifTraitePar", fields: [traite_par], references: [id])
+
+  @@map("justificatifs")
+}
+
+model AutorisationSortie {
+  id                    String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eleve_id              String       @db.Uuid
+  date                  DateTime     @db.Date
+  heure                 DateTime     @db.Time
+  motif                 String
+  personne_recuperation String
+  demande_par           String       @db.Uuid
+  statut                StatutSortie @default(en_attente)
+  traite_par            String?      @db.Uuid
+  date_traitement       DateTime?
+  date_creation         DateTime     @default(now())
+
+  eleve      Eleve        @relation(fields: [eleve_id], references: [id], onDelete: Cascade)
+  demandeur  Utilisateur  @relation("SortieDemandeePar", fields: [demande_par], references: [id])
+  validateur Utilisateur? @relation("SortieTraiteePar", fields: [traite_par], references: [id])
+
+  @@map("autorisations_sortie")
+}
+
+model Notification {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  destinataire_id String           @db.Uuid
+  eleve_id        String?          @db.Uuid
+  type            TypeNotification
+  message         String
+  lu              Boolean          @default(false)
+  date_creation   DateTime         @default(now())
+
+  destinataire Utilisateur @relation(fields: [destinataire_id], references: [id], onDelete: Cascade)
+  eleve        Eleve?      @relation(fields: [eleve_id], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model PreferencesNotification {
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  utilisateur_id    String                @unique @db.Uuid
+  email_active      Boolean               @default(true)
+  push_active       Boolean               @default(true)
+  sms_active        Boolean               @default(false)
+  frequence         FrequenceNotification @default(temps_reel)
+  date_modification DateTime              @default(now()) @updatedAt
+
+  utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [id], onDelete: Cascade)
+
+  @@map("preferences_notification")
+}

@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #d9e6ff;
+  --color-brand-200: #b8d0ff;
+  --color-brand-300: #8bb0ff;
+  --color-brand-400: #5c88ff;
+  --color-brand-500: #3860f5;
+  --color-brand-600: #2745e0;
+  --color-brand-700: #1f36b4;
+  --color-brand-800: #1c2f8f;
+  --color-brand-900: #1b2b72;
+
+  --color-status-present: #16a34a;
+  --color-status-absent: #dc2626;
+  --color-status-late: #ea580c;
+  --color-status-exit: #2563eb;
+  --color-status-pending: #64748b;
+
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-smooth: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  background-color: #f6f7fb;
+  color: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 800;
+}
+
+@layer base {
+  button:not(:disabled) {
+    transition: transform 160ms var(--ease-snappy);
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.97);
+  }
+
+  a, button, input, select, textarea {
+    outline-offset: 2px;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-item {
+  animation: fade-in-up 280ms var(--ease-snappy) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
+
+  .stagger-item {
+    animation: none;
+  }
+
+  * {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
