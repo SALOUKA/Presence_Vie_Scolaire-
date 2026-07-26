@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class RegisterWithCodeDto {
   @IsString()
@@ -14,6 +14,7 @@ export class RegisterWithCodeDto {
   @MinLength(6)
   password!: string;
 
+  @IsOptional()
   @IsString()
   telephone?: string;
 }

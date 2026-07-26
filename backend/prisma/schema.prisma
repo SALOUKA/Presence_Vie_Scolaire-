@@ -32,6 +32,8 @@ model autorisations_sortie {
   heure                                                       DateTime      @db.Time(6)
   motif                                                       String
   personne_recuperation                                       String
+  piece_jointe_url                                            String?
+  piece_jointe_nom                                            String?
   demande_par                                                 String        @db.Uuid
   statut                                                      statut_sortie @default(en_attente)
   traite_par                                                  String?       @db.Uuid

@@ -38,6 +38,8 @@ export class AutorisationsSortieController {
       heure: a.heure,
       motif: a.motif,
       personneRecuperation: a.personne_recuperation,
+      pieceJointeNom: a.piece_jointe_nom,
+      pieceJointeUrl: a.piece_jointe_url,
       demandePar: a.utilisateurs_autorisations_sortie_demande_parToutilisateurs.nom_complet,
       statut: a.statut,
     }));

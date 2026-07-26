@@ -221,12 +221,19 @@ export class ParentEspaceController {
       heure: a.heure,
       motif: a.motif,
       personneRecuperation: a.personne_recuperation,
+      pieceJointeNom: a.piece_jointe_nom,
+      pieceJointeUrl: a.piece_jointe_url,
       statut: a.statut,
     }));
   }
 
   @Post('autorisations-sortie')
-  async creerAutorisationSortie(@Body() dto: CreateAutorisationSortieDto, @CurrentUser() user: AuthenticatedUser) {
+  @UseInterceptors(FileInterceptor('pieceJointe', multerOptionsFor('autorisations-sortie')))
+  async creerAutorisationSortie(
+    @Body() dto: CreateAutorisationSortieDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() fichier?: Express.Multer.File,
+  ) {
     await this.assertEleveM(user.userId, dto.eleveId);
 
     return this.prisma.autorisations_sortie.create({
@@ -238,6 +245,8 @@ export class ParentEspaceController {
         personne_recuperation: dto.personneRecuperation,
         demande_par: user.userId,
         statut: 'en_attente',
+        piece_jointe_url: fichier ? publicUrlFor('autorisations-sortie', fichier.filename) : null,
+        piece_jointe_nom: fichier?.originalname ?? null,
       },
     });
   }

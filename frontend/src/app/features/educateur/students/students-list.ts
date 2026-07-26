@@ -168,17 +168,13 @@ import { Icon } from '../../../shared/ui/icon/icon';
                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none"
               />
             </div>
-            <div>
-              <label class="mb-1.5 block text-sm font-medium text-slate-700">Parent / tuteur</label>
-              <input
-                type="text"
-                placeholder="Prénom et nom du parent"
-                [value]="form().parentNom"
-                (input)="patchForm('parentNom', $any($event.target).value)"
-                class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none"
-              />
-            </div>
           </div>
+
+          <p class="mt-4 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+            Le compte parent n'est pas créé ici : une fois la fiche créée, génère un code
+            d'invitation depuis "Comptes parents" pour que le parent crée son propre compte
+            avec sa vraie adresse email.
+          </p>
 
           @if (errorMessage()) {
             <p class="mt-3 rounded-xl bg-status-absent/10 px-3.5 py-2.5 text-sm text-status-absent">{{ errorMessage() }}</p>
@@ -225,7 +221,6 @@ export class StudentsList {
     nom: '',
     classeId: '',
     dateNaissance: '2013-01-01',
-    parentNom: '',
   });
 
   protected readonly loading = signal(true);
@@ -255,12 +250,12 @@ export class StudentsList {
     return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
   }
 
-  protected patchForm(key: 'prenom' | 'nom' | 'classeId' | 'dateNaissance' | 'parentNom', value: string): void {
+  protected patchForm(key: 'prenom' | 'nom' | 'classeId' | 'dateNaissance', value: string): void {
     this.form.update((f) => ({ ...f, [key]: value }));
   }
 
   openAddModal(): void {
-    this.form.set({ prenom: '', nom: '', classeId: this.classes()[0]?.id ?? '', dateNaissance: '2013-01-01', parentNom: '' });
+    this.form.set({ prenom: '', nom: '', classeId: this.classes()[0]?.id ?? '', dateNaissance: '2013-01-01' });
     this.errorMessage.set(null);
     this.showAddModal.set(true);
   }
@@ -276,7 +271,6 @@ export class StudentsList {
           nom: f.nom,
           classeId: f.classeId,
           dateNaissance: f.dateNaissance,
-          parentNom: f.parentNom || undefined,
         }),
       );
       this.reload();

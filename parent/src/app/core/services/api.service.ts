@@ -41,6 +41,8 @@ export interface AutorisationSortieDto {
   heure: string;
   motif: string;
   personneRecuperation: string;
+  pieceJointeNom: string | null;
+  pieceJointeUrl: string | null;
   statut: BackendExitStatus;
 }
 
@@ -88,8 +90,24 @@ export class ApiService {
     return this.http.get<AutorisationSortieDto[]>(`${API_BASE_URL}/parent/autorisations-sortie`);
   }
 
-  creerAutorisationSortie(payload: { eleveId: string; date: string; heure: string; motif: string; personneRecuperation: string }) {
-    return this.http.post(`${API_BASE_URL}/parent/autorisations-sortie`, payload);
+  creerAutorisationSortie(payload: {
+    eleveId: string;
+    date: string;
+    heure: string;
+    motif: string;
+    personneRecuperation: string;
+    pieceJointe?: File;
+  }) {
+    const form = new FormData();
+    form.set('eleveId', payload.eleveId);
+    form.set('date', payload.date);
+    form.set('heure', payload.heure);
+    form.set('motif', payload.motif);
+    form.set('personneRecuperation', payload.personneRecuperation);
+    if (payload.pieceJointe) {
+      form.set('pieceJointe', payload.pieceJointe);
+    }
+    return this.http.post(`${API_BASE_URL}/parent/autorisations-sortie`, form);
   }
 
   getNotifications() {

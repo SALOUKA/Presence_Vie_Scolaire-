@@ -82,6 +82,8 @@ export interface AutorisationSortieDto {
   heure: string;
   motif: string;
   personneRecuperation: string;
+  pieceJointeNom: string | null;
+  pieceJointeUrl: string | null;
   demandePar: string;
   statut: BackendExitStatus;
 }
@@ -236,7 +238,7 @@ export class ApiService {
     return this.http.get<EleveDetailDto>(`${API_BASE_URL}/eleves/${id}`);
   }
 
-  creerEleve(payload: { prenom: string; nom: string; classeId: string; dateNaissance: string; parentNom?: string }) {
+  creerEleve(payload: { prenom: string; nom: string; classeId: string; dateNaissance: string }) {
     return this.http.post<EleveDetailDto>(`${API_BASE_URL}/eleves`, payload);
   }
 

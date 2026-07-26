@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, AutorisationSortieDto, EnfantDto } from '../../core/services/api.service';
+import { UPLOADS_BASE_URL } from '../../core/api-config';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { Avatar } from '../../shared/ui/avatar/avatar';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -32,6 +33,17 @@ import { StatusBadge, StatusVariant } from '../../shared/ui/status-badge/status-
               <p class="font-semibold text-slate-900">{{ item.eleveNom }}</p>
               <p class="text-xs text-slate-500">{{ formatDate(item.date) }} · {{ formatTime(item.heure) }} — {{ item.motif }}</p>
               <p class="text-xs text-slate-400">Personne venant chercher : {{ item.personneRecuperation }}</p>
+              @if (item.pieceJointeNom) {
+                <a
+                  [href]="fileUrl(item.pieceJointeUrl)"
+                  target="_blank"
+                  rel="noopener"
+                  class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-brand-300 hover:bg-brand-50"
+                >
+                  <app-icon name="attachment" [size]="13" />
+                  {{ item.pieceJointeNom }}
+                </a>
+              }
             </div>
           </div>
           <app-status-badge [variant]="variantOf(item.statut)" />
@@ -109,6 +121,16 @@ import { StatusBadge, StatusVariant } from '../../shared/ui/status-badge/status-
                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:border-brand-400 focus:outline-none"
               />
             </div>
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-slate-700">Document justificatif (optionnel)</label>
+              <label
+                class="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 px-3.5 py-2.5 text-sm text-slate-500 hover:border-brand-300 hover:bg-brand-50/40"
+              >
+                <app-icon name="attachment" [size]="15" />
+                {{ selectedFile()?.name ?? 'Convocation, courrier, certificat…' }}
+                <input type="file" class="hidden" accept="image/*,.pdf" (change)="onFileSelected($event)" />
+              </label>
+            </div>
           </div>
 
           @if (errorMessage()) {
@@ -148,6 +170,7 @@ export class ExitRequests {
   protected readonly showModal = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly selectedFile = signal<File | null>(null);
   protected readonly form = signal({
     eleveId: '',
     date: new Date().toISOString().slice(0, 10),
@@ -190,8 +213,18 @@ export class ExitRequests {
       motif: '',
       personneRecuperation: '',
     });
+    this.selectedFile.set(null);
     this.errorMessage.set(null);
     this.showModal.set(true);
+  }
+
+  onFileSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.selectedFile.set(file);
+  }
+
+  protected fileUrl(path: string | null): string {
+    return path ? `${UPLOADS_BASE_URL}${path}` : '#';
   }
 
   async submit(): Promise<void> {
@@ -199,7 +232,7 @@ export class ExitRequests {
     this.saving.set(true);
     this.errorMessage.set(null);
     try {
-      await firstValueFrom(this.api.creerAutorisationSortie(f));
+      await firstValueFrom(this.api.creerAutorisationSortie({ ...f, pieceJointe: this.selectedFile() ?? undefined }));
       this.reload();
       this.showModal.set(false);
     } catch {

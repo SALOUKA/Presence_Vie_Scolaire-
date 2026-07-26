@@ -1,7 +1,6 @@
 import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { IsDateString, IsOptional, IsString, MinLength } from 'class-validator';
-import * as bcrypt from 'bcrypt';
+import { IsDateString, IsString, MinLength } from 'class-validator';
 import { randomBytes } from 'node:crypto';
 import { Prisma } from '../../generated/prisma/client.js';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -24,10 +23,6 @@ class CreateEleveDto {
 
   @IsDateString()
   dateNaissance!: string;
-
-  @IsOptional()
-  @IsString()
-  parentNom?: string;
 }
 
 const ALPHABET_CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans caractères ambigus (0/O, 1/I/L)
@@ -72,7 +67,7 @@ export class ElevesController {
 
   @Post()
   @Roles('admin', 'vie_scolaire')
-  async create(@Body() dto: CreateEleveDto, @CurrentUser() user: AuthenticatedUser) {
+  async create(@Body() dto: CreateEleveDto) {
     const eleve = await this.prisma.eleves.create({
       data: {
         classe_id: dto.classeId,
@@ -83,31 +78,9 @@ export class ElevesController {
       },
     });
 
-    if (dto.parentNom) {
-      const utilisateur = await this.prisma.utilisateurs.findUniqueOrThrow({ where: { id: user.userId } });
-      const slug = dto.parentNom
-        .toLowerCase()
-        .replace(/[^a-z\s]/g, '')
-        .trim()
-        .replace(/\s+/g, '.');
-      const email = `${slug}.${randomBytes(3).toString('hex')}@famille-mail.fr`;
-      const passwordHash = await bcrypt.hash(randomBytes(16).toString('hex'), 10);
-
-      const parent = await this.prisma.utilisateurs.create({
-        data: {
-          etablissement_id: utilisateur.etablissement_id,
-          role: 'parent',
-          nom_complet: dto.parentNom,
-          email,
-          mot_de_passe_hash: passwordHash,
-        },
-      });
-
-      await this.prisma.parents_eleves.create({
-        data: { parent_id: parent.id, eleve_id: eleve.id, type_garde: 'unique' },
-      });
-    }
-
+    // Aucun compte parent n'est créé ici : la vie scolaire génère un code
+    // d'invitation séparément (POST /eleves/:id/code-invitation) pour que
+    // le parent crée lui-même son compte avec sa vraie adresse email.
     return this.findOne(eleve.id);
   }
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, AutorisationSortieDto } from '../../../core/services/api.service';
+import { UPLOADS_BASE_URL } from '../../../core/api-config';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { Avatar } from '../../../shared/ui/avatar/avatar';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -53,7 +54,20 @@ import { StatusBadge, StatusVariant } from '../../../shared/ui/status-badge/stat
                 </div>
               </td>
               <td class="px-5 py-3 text-slate-600">{{ formatDate(item.date) }} · {{ formatTime(item.heure) }}</td>
-              <td class="px-5 py-3 text-slate-500">{{ item.motif }}</td>
+              <td class="px-5 py-3 text-slate-500">
+                {{ item.motif }}
+                @if (item.pieceJointeNom) {
+                  <a
+                    [href]="fileUrl(item.pieceJointeUrl)"
+                    target="_blank"
+                    rel="noopener"
+                    class="mt-1 flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 hover:border-brand-300 hover:bg-brand-50"
+                  >
+                    <app-icon name="attachment" [size]="12" />
+                    {{ item.pieceJointeNom }}
+                  </a>
+                }
+              </td>
               <td class="px-5 py-3 text-slate-500">{{ item.personneRecuperation }}</td>
               <td class="px-5 py-3">
                 @if (item.statut === 'en_attente') {
@@ -116,6 +130,10 @@ export class ExitAuthorizations {
 
   protected formatTime(iso: string): string {
     return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso));
+  }
+
+  protected fileUrl(path: string | null): string {
+    return path ? `${UPLOADS_BASE_URL}${path}` : '#';
   }
 
   async validate(id: string): Promise<void> {
