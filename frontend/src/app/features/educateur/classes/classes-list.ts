@@ -52,7 +52,7 @@ function emptyCreneauForm(): CreneauForm {
       </button>
     </app-page-header>
 
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid items-start gap-4 sm:grid-cols-2">
       @for (cls of classes(); track cls.id; let i = $index) {
         <div class="stagger-item rounded-2xl border border-slate-200 bg-white shadow-sm" [style.animation-delay.ms]="(i < 8 ? i : 8) * 30">
           <div class="flex items-start gap-2 p-5">
@@ -111,7 +111,7 @@ function emptyCreneauForm(): CreneauForm {
                     <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
                       <span class="text-slate-600">
                         <span class="font-semibold text-slate-800">{{ jourLabel(creneau.jourSemaine) }}</span>
-                        {{ creneau.heureDebut }}–{{ creneau.heureFin }} · {{ creneau.matiere }} · {{ creneau.enseignant.nomComplet }}
+                        {{ formatHeure(creneau.heureDebut) }}–{{ formatHeure(creneau.heureFin) }} · {{ creneau.matiere }} · {{ creneau.enseignant.nomComplet }}
                       </span>
                       <span class="flex shrink-0 items-center gap-1">
                         <button type="button" (click)="openCreneauForm(cls.id, creneau)" class="rounded p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700">
@@ -336,6 +336,10 @@ export class ClassesList {
 
   jourLabel(value: number): string {
     return JOURS.find((j) => j.value === value)?.label ?? '';
+  }
+
+  formatHeure(iso: string): string {
+    return new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso));
   }
 
   toggle(classeId: string): void {
