@@ -19,6 +19,8 @@ import { ParentEspaceModule } from './parent-espace/parent-espace.module';
 import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AnneesScolairesModule } from './annees-scolaires/annees-scolaires.module';
+import { AdminAuthModule } from './admin-auth/admin-auth.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -37,6 +39,8 @@ import { AnneesScolairesModule } from './annees-scolaires/annees-scolaires.modul
     CreneauxModule,
     ParentEspaceModule,
     AnneesScolairesModule,
+    AdminAuthModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

@@ -9,6 +9,18 @@ datasource db {
   provider = "postgresql"
 }
 
+// Comptes de la plateforme (hors établissement) : peuvent créer/gérer plusieurs
+// écoles. Volontairement séparés de `utilisateurs`, qui est toujours rattaché
+// à un établissement précis.
+model super_admins {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nom_complet       String
+  email             String   @unique @db.Citext
+  mot_de_passe_hash String
+  actif             Boolean  @default(true)
+  date_creation     DateTime @default(now()) @db.Timestamptz(6)
+}
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model annees_scolaires {
   id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
